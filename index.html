@@ -175,8 +175,9 @@
           <span class="text-xs font-semibold text-slate-600 px-2">Pilih Sesi Penilaian:</span>
           <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Mode Sesi Penilaian">
             <button id="mode-wudhu-btn" type="button" data-action="set-focus-mode" data-mode="wudhu"
-              class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-blue-600 text-white shadow-xs">
-              Sesi Wudhu
+              class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 bg-blue-600 text-white shadow-xs">
+              <i id="wudhu-lock-icon" data-lucide="lock" class="w-3.5 h-3.5 hidden"></i>
+              <span>Sesi Wudhu</span>
             </button>
             <button id="mode-sholat-btn" type="button" data-action="set-focus-mode" data-mode="sholat"
               class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed">
@@ -220,6 +221,10 @@
         <div id="merge-notice" class="no-print hidden bg-blue-50 border border-blue-200 rounded-xl px-3.5 py-2.5 text-xs text-blue-800 flex items-center gap-2">
           <i data-lucide="git-merge" class="w-4 h-4 text-blue-600 shrink-0"></i>
           <span id="merge-notice-text"></span>
+        </div>
+        <div id="all-locked-notice" class="no-print hidden bg-amber-50 border border-amber-200 rounded-xl px-4 py-3 text-xs text-amber-900 flex items-center gap-2.5">
+          <i data-lucide="lock" class="w-4 h-4 text-amber-600 shrink-0"></i>
+          <span>Siswa ini sudah menyelesaikan <strong>Sesi Wudhu &amp; Sesi Praktik Sholat</strong>. Kedua sesi dikunci agar tidak terisi dua kali. Hanya Admin yang dapat mengedit melalui tab Rekap Nilai.</span>
         </div>
 
         <!-- Interactive Section A: Wudhu (Screen) -->
@@ -337,6 +342,11 @@
               <i data-lucide="download" class="w-3.5 h-3.5"></i>
               <span>Ekspor CSV</span>
             </button>
+            <button id="btn-admin-toggle" type="button"
+              class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5">
+              <i id="admin-btn-icon" data-lucide="shield" class="w-3.5 h-3.5"></i>
+              <span id="admin-btn-label">Mode Admin</span>
+            </button>
             <button id="btn-new-assessment" type="button"
               class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition-colors flex items-center gap-1.5">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i>
@@ -370,7 +380,7 @@
                 <th class="py-3 px-4 text-center">Sholat</th>
                 <th class="py-3 px-4 text-center">Rata-rata</th>
                 <th class="py-3 px-4 text-center">Predikat</th>
-                <th class="py-3 px-4 text-right">Aksi</th>
+                <th id="th-rekap-aksi" class="py-3 px-4 text-right hidden">Aksi</th>
               </tr>
             </thead>
             <tbody id="rekap-tbody" class="divide-y divide-slate-100"></tbody>
@@ -435,6 +445,36 @@
     </div>
   </div>
 
+  <!-- Admin Login Modal -->
+  <div id="admin-modal" class="no-print fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Masuk Mode Admin</h3>
+          <p class="text-xs text-slate-500 mt-1">Masukkan password Admin untuk membuka fitur Edit dan Hapus data siswa.</p>
+        </div>
+      </div>
+      <div>
+        <label for="admin-password-input" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">Password Admin</label>
+        <input id="admin-password-input" type="password" placeholder="Masukkan password..."
+          class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="admin-modal-cancel" type="button"
+          class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 transition-colors">
+          Batal
+        </button>
+        <button id="admin-modal-submit" type="button"
+          class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition-colors">
+          Masuk
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification -->
   <div id="toast" class="no-print fixed bottom-5 right-5 z-50 hidden items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white bg-slate-900 transition-all">
     <i data-lucide="check-circle-2" class="w-4 h-4 text-blue-400 shrink-0"></i>
@@ -477,6 +517,7 @@
     const SYNC_URL_KEY = 'penilaian_ibadah_sheet_url_v1';
     // Opsional: tempel langsung URL Web App Google Apps Script di bawah ini agar semua HP guru otomatis terhubung:
     const DEFAULT_SHEET_API_URL = '';
+    const ADMIN_PASSWORD = 'zkhrf@123';
     const CLASS_LIST = ['1A', '1B', '2A', '2B', '3A', '3B', '4A', '4B', '5A', '5B', '6A', '6B'];
     const STUDENT_ROSTER = {"1A": ["ABDUL AZIZUL GAFFAR", "ABDUL MUZIL ASLAN HAWARI", "ABDURRAHMAN SALEH", "ABDURRAHMAN UWAIMIR", "ABDURRAZZAQ", "ADLAN MAHMUD", "ADZKA ULHAAFIDZ", "ANAS ABDULLOH", "ARIIB AL ABBAD", "Fakhri Paesal", "HUSNI ABDUL MANAN", "IBRAHIM WIRAHADI", "IZZUL HISYAM", "KHALID FATHAN AL ISMAILI", "KHALID HAMZAH", "MUHAMMAD", "Muhammad Fatih Syahbani", "MUHAMMAD MUSA NASRUDDIN", "MUHAMMAD NAFARIN MARWAN", "RAFFASYA ARFAN", "RAFIF AQMAR NADHIF", "UMAR", "UWAIS", "Uwais Ahmad", "ZIYAD TAMMAM"], "1B": ["ABDULLAH HAZMI", "ABDULLAH KAMIL", "ABDURROZZAQ AL-AZRIN", "AHMAD KAMIL HANIF", "AMMAR ABDURRAHMAN HUSNI", "AZZAM HAWARI", "DAFFA ZAIDAN", "DIHYAH KHALIFAH AL KALBI", "FALIH AYSAR", "HANIF YASEER", "KHALID BRILLIAN ASKARI", "LALU UBAYDILLAH AHYAR", "MIQDAD", "MUH. RAFFASYA ZAYAN MUNAWAR", "MUHAMMAD DANISH", "MUHAMMAD DAWUD ATTAMIMI", "MUHAMMAD HAMZAH", "MUHAMMAD IHSAN", "MUHAMMAD IRSYAD AR RUHAILI", "MUHAMMAD ROYHAN", "THAMAM IBRAHIM", "UNAIS AL AKROM", "USAMAH", "UWAIS AL QARNI BURHANUDDIN", "UWAIS ALQORNI"], "2A": ["ABDUL WAJID ALL GAHNI", "Abdullah", "ABDURRAHMAN", "ABDURRAHMAN AZZAM", "ABDURRAHMAN HASAN", "ABID ABYAN", "ABIMANYU ANDRIANO AKBAR", "AFFAF AL IZZY", "Azka Nabil Al-Hamdani", "DHIA RASHYA LUFIAN SYARIF", "FATHIAN AKBAR", "GIBRAN AHMAD SAYYID", "Hatim Arrozi Ahmad", "LALU ABDULLAH AL-FARUQ", "M. Syafiq Mahdan", "MUHAMMAD AL QOSIMI", "Muhammad Faqih", "MUHAMMAD FAWWAZ", "MUHAMMAD SAYYID AKHTAR RAFIFI", "MUHAMMAD VIRZA AFANDI", "Muhammad Zidan Marwin", "NURI MUHAMMAD FAYZA AWWAB", "REZA IZQIAN", "ROYYAN", "SUFYAN ATSAURI", "SYADDAD", "UKASYAH", "UMAR BASALAMAH AL-UMAIRY", "ZAID AL HAARIST", "ZAIN JINAN KIRAMI"], "2B": ["ABDULLAH ALHARITS", "ABDULLAH ASSENDI", "Abdurrahman Arsy", "ABDURRAHMAN SUHAIL SABRI", "Adam Akhyar Al Minangkabawy", "AHMAD HAFIZH ALFAIRUZ", "ALUH ARKANA ZULPATHIR", "AYYUB", "Ghazwan", "HAZIM", "KHALID ZUBAIR", "LALU USAMAH AHMAD", "LALU UWAIS AL QOSIM", "LUTFI AL HUAEDI", "MAULANA FARIQ ELRAKA", "MUHAMMAD DHIAULHAQ", "MUHAMMAD HABEEL AIZAT", "MUHAMMAD IQBAL", "MUHAMMAD SHAKIL ZHAFRAN", "MUHAMMAD ZAID AKBAR", "NU'AIM AL AJURRI", "QORI AHNAF", "RIFQI ABDUL MAJID", "ROYYAN", "saad ahsan", "Shadiq Kadafi Ali Ma'dan", "Uwais Al-Qorni", "ZIYAD ABDURRAZAQ AL- WAFI"], "3A": ["ABDUL KHOBIR FAYADH", "Abdullah Zain Al Awwab", "ABDURROHMAN AL MUBAROK", "ADAM ZAIDAN", "ADIB AL AKROM", "AFIF", "AHMAD FAKHRIZA RAFISQY", "ALFIAN DEFANDRA", "ALIM PARRAS HAMIZAN", "AMMAR ZHILAL AULA", "ARYAN MAJID", "HATIM MUSYARI", "HUDZAEFAH", "IBROHIM FAOZI", "ISA ABDURRAHMAN", "KHOLIL MUHAMMAD", "LALU BARRA HAKIM", "LALU NABIH ALVARO PRATAYA", "M. AL FAYYEDH YAHIQQULLAH", "M. FATHUR ARRIZA", "MUHAMMAD AL FAQIH H", "MUHAMMAD ALFATH", "MUHAMMAD RIAN AL JAOZI", "NABIL FAYADH", "SALIM HAMIZ AL-ISMAILI", "UBAIDILLAH BAHAR", "UMAER HASAN", "UNAIS MARSUDIN", "UZAER", "YAHYA ZAIN", "YUSUF", "ZAKARIA"], "3B": ["ABDULLAH MANAZILUL KHAIR", "ABDURRAHMAN ATHIF", "ABDURRAHMAN YUSUF", "ABIN AGUSTIAN SUJONO", "ADIB AIMAN", "ADLI FAWAZ", "AHMAD FA'IQ", "AHMAD ZAKI FIRDAUS", "AHSANUL HIDAYAT", "AMMAR FIRDAUS", "ANAS", "DAUD WIRAHADI", "HAZIM", "IBRAHIM ABYAN PRANAGA", "IBROHIM PUTRA RINJANI", "JULAYBIB", "LALU AMMAR UBAIDILLAH", "LALU IZZATULLAH ABDUH", "LALU UWAIS AL QARNI", "M. RASYA ATHAYA", "M. ZAINUDDIN ZIDAN", "M.ARFHA", "MAHIR BIN ABI FADHIL", "MUSH'AB ZAINAL ARIFIN", "RIFQI ALI", "SAMIR NUWAISIR", "UMAIR SHAFWAN", "UNAYS AL RIJAL", "UWAIS ABBAD", "WALID"], "4A": ["ABBAD NAILUN NABHAN", "ABDULKARIM ARRASYID", "ABDULLAH RIDWAN", "ABDULLAH UWAIS", "ABDURRAHMAN ATHAR", "ADIB ALHAFIZH NURRASYID", "ADYIB KHIAR EFENDI", "AHMAD FARIZ AL HISYAMI", "AHMAD NU'AIM", "ALFARIS RASYID", "ARKA ALFA RISKI", "FAHRIZA IBROHIM", "FAWWAZ ABQARI", "HALIM", "HARUN ANWAR", "Lalu Ghatan Atreya Wardani", "MU'AZ ABDULLAH SHOLEH", "MUHAMMAD ABDUL MAJID", "MUHAMMAD YASSQI HARIR", "NIDAL MAHMUD", "YAZID USAMAH", "ZAHID"], "4B": ["ABDULLAH", "ABDULLAH FARRAS", "ABDULLAH HISYAM", "ABDULLAH ZAYN", "ABDURRAHMAN ATTALLAH", "ABDURRAHMAN AUFA", "AHMAD DZAKIR ZAIN", "AHMAD FARID ATALLAH", "AHMAD YUSUF AL KHAERI", "AHMAD ZAKI", "DAWUD SYAKIR", "EL RAYYAN FIRDAUS", "FIRAS ASSATHIR", "FIRAZ AN NIZAR", "HUSNI", "IBTISAM KHALILURRAHMAN", "M. ABI ZAENI", "M. FARIQ KHOIRON KATSIRO", "MUHAMMAD ALI AULIAN BASIRA GHAYDA", "Muhammad Bilal Abdullah", "SAKHI ZAIDAN", "THIO ARTHA", "ZAID"], "5A": ["ABDILLAH ABQARI AZAM", "ABDUL HAKIM ROBBANI", "ABDUL WAHID", "ABDULLAH MASTAR", "ABDURRAHMAN FAWWAZ", "ABDURRAHMAN ROFIQ", "AHMAD RIZKI AMRY", "AL HASAN", "AL THOFU RIZAL HABIB", "ALIF BAHTIAR", "Fadhil Abdillah", "FAIRUZ", "FARUQ AL FURQON", "FIRMAN ABDULLAH", "HAERUL FATIHINNI ARRISKY", "HISYAM IBRAHIM ASLAM", "HISYAM MASHADI", "JIYAD TURMUZI", "LALU AHZA GHINANG ALFIAN", "M. RAGIL ABDULLAH", "MUHAMMAD AYQOZU HIMAMUL AKBAR", "MUHAMMAD FAREL MARWAN", "MUHAMMAD NAFIS DZAKWAN ASY'ARI", "MUHAMMAD WA'IL", "NAOVAL AZIZ BASSAM", "SAKIF AL MAZAKI", "SULTON", "USAMAH", "VIRZA ARDIYANSAH", "ZIYADURRAHMAN ANNABIH"], "5B": ["ABDUL MALIK FATTURRAHMAN", "Abdullah Lukman", "ABDULLOH", "ABDURRAHMAN DIRGHAM", "ABDURRAZAK", "AHMAD SYAKIR", "AL HUSAEN", "ASLIM ALI AZKA", "BASMAN ASSHABIR", "FAIRUZ AL-FIRDAUS", "FAQIIH KAISAN SADIY", "FAYNAN ABDILLAH", "HABIBURRAHMAN ADZRA ABDULLAH", "HAZOWARUL MIZAN", "HUMAM ARIYAN", "JA'FAR", "KHOLIL SHAFWAN", "LALU HANIF ABDULLOH", "M. RAFA AZKA PUTRA", "MAODUDI", "Muhammad", "MUHAMMAD ARDIAN KUSUMA", "MUHAMMAD HAIKAL ZAMZANY", "MUHAMMAD RIFQI", "NAJWAN ABQARI AL HAWARI", "Nasir Arrosyid", "NUFAIL SYAOQI ALHAQ", "RIDHO AZIZI AKBAR", "SALMAN ALFARISI", "UMAER MU'AZZOM", "ZIYAD ABDURRAHMAN", "ZUNNURAIN"], "6A": ["ABDUL AZIZ HATTA", "ABDUL RAHMAN ZEN", "Adam Abdurrahman", "AFFAN FATHIN ZAIN", "AHMAD GHIBRAN", "Alfin Fahriza", "Azzamul Farros", "Daffa Asy'ari", "FAHAT NU'AEM", "FAQIH ABDUL JAWWAD", "Fizal Artan", "HATIM BAFADAL", "IBROHIM", "IHSAN ZUBAIR", "Lion Malik", "M. Al Fatih Abrar Asyiqullah", "MUH.HARITH MUQOFFA", "MUHAMMAD", "MUHAMMAD ALHAMDANI", "MUHAMMAD FADHIL AL FATIH", "Muhammad Naoval Asy Sa'fii", "NAUFAL ALFIRDAUS", "SEPTIAN ZULFAROZY", "SYAUQI ILYAS", "UBAY ZUHRI", "Uwais Qarni"], "6B": ["Abdul Aziz Fakhry", "Abdul Halim Iskandar", "Abdurrahman AL Hudzaifi", "ABDURRAHMAN NAFI' QORNI", "AHMAD FAQIH ALHADI", "Ahmad Yazid", "AYYASY RAMDHANI", "BILAL AZARIA RAHMAN", "DZAKIR KHAFADI", "FAIZ FATTAN", "HAMMAAD SHOFIYYURROHMAN", "HIZAM", "IBROHIM ABBAD", "ILYAS", "M. Azam Alhafiz", "M. YAZID ALFARIZI", "MUHAMMAD", "MUHAMMAD AFANDI AL AZKAR", "MUHAMMAD MUJADDID", "MUHAMMAD RIZKI", "Nabatul Afifi", "NAWWAF", "SIDDIQ AWALI FAJRI", "ZAKY UWAYS", "ZHAFRAN AL KHARY", "ZULYADAEN"]};
 
@@ -490,6 +531,7 @@
       searchQuery: '',
       filterKelas: '', // '' = Semua Kelas, or '1A'..'6B'
       sheetUrl: loadSheetUrl(),
+      isAdmin: false,
       modalCallback: null
     };
 
@@ -715,47 +757,86 @@
       }
     }
 
-    function isSholatUnlocked() {
-      const formHasWudhu = calcSummary(state.form.scores).hasA;
-      if (formHasWudhu) return true;
+    function getSelectedExistingSummary() {
       const existing = findExistingRecord(state.form.nama, state.form.kelas);
-      if (existing && calcSummary(existing.scores).hasA) return true;
-      return false;
+      return existing ? calcSummary(existing.scores) : null;
+    }
+
+    function isWudhuLocked() {
+      if (state.editingId) return false;
+      const ex = getSelectedExistingSummary();
+      return Boolean(ex && ex.hasA);
+    }
+
+    function isSholatLocked() {
+      if (state.editingId) return false;
+      const ex = getSelectedExistingSummary();
+      if (ex && ex.hasB) return true;
+      const formHasWudhu = calcSummary(state.form.scores).hasA;
+      const existingHasWudhu = Boolean(ex && ex.hasA);
+      return !(formHasWudhu || existingHasWudhu);
     }
 
     function renderFocusMode() {
-      const unlocked = isSholatUnlocked();
-      if (state.focusMode === 'sholat' && !unlocked) {
+      const wLocked = isWudhuLocked();
+      const sLocked = isSholatLocked();
+      const bothLocked = wLocked && sLocked;
+
+      if (bothLocked) {
+        // Keep current tab visual, hide editable sections
+      } else if (state.focusMode === 'wudhu' && wLocked && !sLocked) {
+        state.focusMode = 'sholat';
+      } else if (state.focusMode === 'sholat' && sLocked && !wLocked) {
         state.focusMode = 'wudhu';
       }
+
       const m = state.focusMode === 'sholat' ? 'sholat' : 'wudhu';
       state.focusMode = m;
       const secW = document.getElementById('section-wudhu');
       const secS = document.getElementById('section-sholat');
-      secW.classList.toggle('hidden', m !== 'wudhu');
-      secS.classList.toggle('hidden', m !== 'sholat');
+      const allLockedNotice = document.getElementById('all-locked-notice');
+      const saveBtn = document.getElementById('btn-save-record');
+
+      if (allLockedNotice) allLockedNotice.classList.toggle('hidden', !bothLocked);
+      if (saveBtn) {
+        saveBtn.disabled = bothLocked;
+        saveBtn.classList.toggle('opacity-50', bothLocked);
+        saveBtn.classList.toggle('cursor-not-allowed', bothLocked);
+      }
+
+      secW.classList.toggle('hidden', bothLocked || m !== 'wudhu');
+      secS.classList.toggle('hidden', bothLocked || m !== 'sholat');
 
       document.getElementById('wrap-tanggal-wudhu').classList.toggle('hidden', m !== 'wudhu');
       document.getElementById('wrap-tanggal-sholat').classList.toggle('hidden', m !== 'sholat');
 
       const wBtn = document.getElementById('mode-wudhu-btn');
       const sBtn = document.getElementById('mode-sholat-btn');
-      const lockIcon = document.getElementById('sholat-lock-icon');
+      const wLockIcon = document.getElementById('wudhu-lock-icon');
+      const sLockIcon = document.getElementById('sholat-lock-icon');
 
-      wBtn.className = m === 'wudhu'
-        ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-blue-600 text-white shadow-xs'
-        : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-white text-slate-600 border border-slate-200 hover:bg-slate-100';
+      if (wLocked) {
+        wBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed opacity-75';
+        wBtn.title = 'Terkunci: Sesi Wudhu siswa ini sudah dinilai';
+        if (wLockIcon) wLockIcon.classList.remove('hidden');
+      } else {
+        wBtn.className = m === 'wudhu'
+          ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 bg-blue-600 text-white shadow-xs'
+          : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 bg-white text-slate-600 border border-slate-200 hover:bg-slate-100';
+        wBtn.title = 'Buka Sesi Wudhu';
+        if (wLockIcon) wLockIcon.classList.add('hidden');
+      }
 
-      if (!unlocked) {
+      if (sLocked) {
         sBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed opacity-75';
-        sBtn.title = 'Terkunci: Selesaikan Sesi Wudhu siswa ini terlebih dahulu';
-        if (lockIcon) lockIcon.classList.remove('hidden');
+        sBtn.title = 'Terkunci: Selesaikan Sesi Wudhu siswa ini terlebih dahulu (atau sudah dinilai Sholat)';
+        if (sLockIcon) sLockIcon.classList.remove('hidden');
       } else {
         sBtn.className = m === 'sholat'
           ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 bg-blue-600 text-white shadow-xs'
           : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 bg-white text-slate-600 border border-slate-200 hover:bg-slate-100';
         sBtn.title = 'Buka Sesi Praktik Sholat';
-        if (lockIcon) lockIcon.classList.add('hidden');
+        if (sLockIcon) sLockIcon.classList.add('hidden');
       }
     }
 
@@ -1118,11 +1199,28 @@
         </div>
       `;
 
+      const adminBtn = document.getElementById('btn-admin-toggle');
+      const adminLbl = document.getElementById('admin-btn-label');
+      const adminIcon = document.getElementById('admin-btn-icon');
+      const thAksi = document.getElementById('th-rekap-aksi');
+      if (adminBtn && adminLbl) {
+        if (state.isAdmin) {
+          adminBtn.className = 'px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold transition-colors flex items-center gap-1.5';
+          adminLbl.textContent = 'Admin Aktif (Keluar)';
+          if (adminIcon) adminIcon.setAttribute('data-lucide', 'shield-check');
+        } else {
+          adminBtn.className = 'px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5';
+          adminLbl.textContent = 'Mode Admin';
+          if (adminIcon) adminIcon.setAttribute('data-lucide', 'shield');
+        }
+      }
+      if (thAksi) thAksi.classList.toggle('hidden', !state.isAdmin);
+
       const tbody = document.getElementById('rekap-tbody');
       if (filtered.length === 0) {
         tbody.innerHTML = `
           <tr>
-            <td colspan="8" class="py-10 text-center text-slate-500">
+            <td colspan="${state.isAdmin ? 8 : 7}" class="py-10 text-center text-slate-500">
               Belum ada data penilaian yang cocok.
             </td>
           </tr>
@@ -1132,6 +1230,17 @@
 
       tbody.innerHTML = filtered.map((rec, idx) => {
         const s = calcSummary(rec.scores);
+        const aksiCell = state.isAdmin ? `
+            <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+              <button type="button" data-action="edit-record" data-id="${rec.id}"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors">
+                Edit
+              </button>
+              <button type="button" data-action="delete-record" data-id="${rec.id}"
+                class="px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors">
+                Hapus
+              </button>
+            </td>` : '';
         return `
           <tr class="hover:bg-slate-50/80 transition-colors">
             <td class="py-3 px-4 text-slate-500">${idx + 1}</td>
@@ -1145,12 +1254,7 @@
                 ${s.predikat.label}
               </span>
             </td>
-            <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
-              <button type="button" data-action="edit-record" data-id="${rec.id}"
-                class="px-2.5 py-1 rounded-lg text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors">
-                Edit
-              </button>
-            </td>
+            ${aksiCell}
           </tr>
         `;
       }).join('');
@@ -1234,8 +1338,17 @@
     document.querySelectorAll('button[data-action="set-focus-mode"]').forEach(btn => {
       btn.addEventListener('click', () => {
         const targetMode = btn.dataset.mode;
-        if (targetMode === 'sholat' && !isSholatUnlocked()) {
-          showToast('Sesi Sholat terkunci. Isi Sesi Wudhu siswa terlebih dahulu.');
+        if (targetMode === 'wudhu' && isWudhuLocked()) {
+          showToast('Sesi Wudhu terkunci karena siswa ini sudah dinilai Wudhu.');
+          return;
+        }
+        if (targetMode === 'sholat' && isSholatLocked()) {
+          const ex = getSelectedExistingSummary();
+          if (ex && ex.hasB) {
+            showToast('Sesi Sholat terkunci karena siswa ini sudah dinilai Sholat.');
+          } else {
+            showToast('Sesi Sholat terkunci. Isi Sesi Wudhu siswa terlebih dahulu.');
+          }
           return;
         }
         state.focusMode = targetMode;
@@ -1300,6 +1413,10 @@
       if (!state.form.kelas) {
         showToast('Mohon pilih Kelas terlebih dahulu');
         document.getElementById('input-kelas').focus();
+        return;
+      }
+      if (isWudhuLocked() && isSholatLocked()) {
+        showToast('Kedua sesi siswa ini sudah lengkap dan terkunci.');
         return;
       }
       const kelasVal = state.form.kelas.trim();
@@ -1471,6 +1588,10 @@
       const rec = state.records.find(r => r.id === id);
       if (!rec) return;
 
+      if (!state.isAdmin) {
+        showToast('Hanya Admin yang dapat mengubah atau menghapus data.');
+        return;
+      }
       if (action === 'edit-record') {
         state.editingId = rec.id;
         state.form = {
@@ -1486,6 +1607,20 @@
         state.activeTab = 'form';
         renderAll();
         window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (action === 'delete-record') {
+        openConfirmModal(
+          'Hapus Data Siswa?',
+          `Data penilaian atas nama "${rec.nama}" akan dihapus permanen dari daftar rekap.`,
+          () => {
+            state.records = state.records.filter(r => r.id !== id);
+            if (state.editingId === id) {
+              state.editingId = null;
+            }
+            persistRecords();
+            renderAll();
+            showToast(`Data ${rec.nama} telah dihapus`);
+          }
+        );
       }
     });
 
@@ -1563,6 +1698,44 @@
       }
       const lbl = document.getElementById('sync-btn-label');
       if (lbl) lbl.textContent = url ? 'Sheet Aktif' : 'Koneksi Sheet';
+    });
+
+    function closeAdminModal() {
+      const m = document.getElementById('admin-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      document.getElementById('admin-password-input').value = '';
+    }
+
+    function submitAdminPassword() {
+      const pwd = document.getElementById('admin-password-input').value;
+      if (pwd === ADMIN_PASSWORD) {
+        state.isAdmin = true;
+        closeAdminModal();
+        renderAll();
+        showToast('Mode Admin aktif');
+      } else {
+        showToast('Password Admin salah');
+        document.getElementById('admin-password-input').select();
+      }
+    }
+
+    document.getElementById('btn-admin-toggle').addEventListener('click', () => {
+      if (state.isAdmin) {
+        state.isAdmin = false;
+        renderAll();
+        showToast('Keluar dari Mode Admin');
+      } else {
+        const m = document.getElementById('admin-modal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        setTimeout(() => document.getElementById('admin-password-input').focus(), 50);
+      }
+    });
+    document.getElementById('admin-modal-cancel').addEventListener('click', closeAdminModal);
+    document.getElementById('admin-modal-submit').addEventListener('click', submitAdminPassword);
+    document.getElementById('admin-password-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitAdminPassword();
     });
 
     window.addEventListener('DOMContentLoaded', () => {
