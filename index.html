@@ -137,10 +137,6 @@
                 <i data-lucide="info" class="w-3.5 h-3.5"></i>
                 <span>Panduan Skor</span>
               </button>
-              <button id="btn-fill-max" type="button"
-                class="px-2.5 py-1.5 text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 rounded-lg transition-colors">
-                Isi Semua 4
-              </button>
               <button id="btn-reset-form" type="button"
                 class="px-2.5 py-1.5 text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 rounded-lg transition-colors">
                 Reset
@@ -183,8 +179,9 @@
               Sesi Wudhu
             </button>
             <button id="mode-sholat-btn" type="button" data-action="set-focus-mode" data-mode="sholat"
-              class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-white text-slate-600 border border-slate-200 hover:bg-slate-100">
-              Sesi Praktik Sholat
+              class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed">
+              <i id="sholat-lock-icon" data-lucide="lock" class="w-3.5 h-3.5"></i>
+              <span>Sesi Praktik Sholat</span>
             </button>
           </div>
         </div>
@@ -422,7 +419,7 @@
       </div>
       <div>
         <label for="sync-url-input" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1">URL Web App Apps Script</label>
-        <input id="sync-url-input" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+        <input id="sync-url-input" type="url" placeholder="https://script.google.com/macros/s/AKfycbwwv4bTV1PszG8-OQiBWfdcHIEd9HHIS_HQ5_Xh-fMC_RMiHbSUDcxJ2Bj6X3NVl5kH/exec"
           class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white" />
       </div>
       <div class="flex items-center justify-end gap-2 pt-1">
@@ -718,7 +715,19 @@
       }
     }
 
+    function isSholatUnlocked() {
+      const formHasWudhu = calcSummary(state.form.scores).hasA;
+      if (formHasWudhu) return true;
+      const existing = findExistingRecord(state.form.nama, state.form.kelas);
+      if (existing && calcSummary(existing.scores).hasA) return true;
+      return false;
+    }
+
     function renderFocusMode() {
+      const unlocked = isSholatUnlocked();
+      if (state.focusMode === 'sholat' && !unlocked) {
+        state.focusMode = 'wudhu';
+      }
       const m = state.focusMode === 'sholat' ? 'sholat' : 'wudhu';
       state.focusMode = m;
       const secW = document.getElementById('section-wudhu');
@@ -729,15 +738,25 @@
       document.getElementById('wrap-tanggal-wudhu').classList.toggle('hidden', m !== 'wudhu');
       document.getElementById('wrap-tanggal-sholat').classList.toggle('hidden', m !== 'sholat');
 
-      const btnStyles = {
-        wudhu: document.getElementById('mode-wudhu-btn'),
-        sholat: document.getElementById('mode-sholat-btn')
-      };
-      Object.entries(btnStyles).forEach(([key, el]) => {
-        el.className = key === m
-          ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-blue-600 text-white shadow-xs'
-          : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-white text-slate-600 border border-slate-200 hover:bg-slate-100';
-      });
+      const wBtn = document.getElementById('mode-wudhu-btn');
+      const sBtn = document.getElementById('mode-sholat-btn');
+      const lockIcon = document.getElementById('sholat-lock-icon');
+
+      wBtn.className = m === 'wudhu'
+        ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-blue-600 text-white shadow-xs'
+        : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors bg-white text-slate-600 border border-slate-200 hover:bg-slate-100';
+
+      if (!unlocked) {
+        sBtn.className = 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed opacity-75';
+        sBtn.title = 'Terkunci: Selesaikan Sesi Wudhu siswa ini terlebih dahulu';
+        if (lockIcon) lockIcon.classList.remove('hidden');
+      } else {
+        sBtn.className = m === 'sholat'
+          ? 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 bg-blue-600 text-white shadow-xs'
+          : 'px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors inline-flex items-center gap-1.5 bg-white text-slate-600 border border-slate-200 hover:bg-slate-100';
+        sBtn.title = 'Buka Sesi Praktik Sholat';
+        if (lockIcon) lockIcon.classList.add('hidden');
+      }
     }
 
     function findExistingRecord(nama, kelas) {
@@ -1131,10 +1150,6 @@
                 class="px-2.5 py-1 rounded-lg text-xs font-medium text-blue-700 bg-blue-50 hover:bg-blue-100 transition-colors">
                 Edit
               </button>
-              <button type="button" data-action="delete-record" data-id="${rec.id}"
-                class="px-2.5 py-1 rounded-lg text-xs font-medium text-rose-600 bg-rose-50 hover:bg-rose-100 transition-colors">
-                Hapus
-              </button>
             </td>
           </tr>
         `;
@@ -1207,6 +1222,8 @@
         }
         if (key === 'nama' || key === 'kelas') {
           renderMergeNotice();
+          renderFocusMode();
+          updateSummaryDisplay();
         }
         renderPrintTables();
       };
@@ -1216,7 +1233,12 @@
 
     document.querySelectorAll('button[data-action="set-focus-mode"]').forEach(btn => {
       btn.addEventListener('click', () => {
-        state.focusMode = btn.dataset.mode;
+        const targetMode = btn.dataset.mode;
+        if (targetMode === 'sholat' && !isSholatUnlocked()) {
+          showToast('Sesi Sholat terkunci. Isi Sesi Wudhu siswa terlebih dahulu.');
+          return;
+        }
+        state.focusMode = targetMode;
         renderFocusMode();
         updateSummaryDisplay();
       });
@@ -1239,6 +1261,7 @@
         }
       });
 
+      renderFocusMode();
       updateSummaryDisplay();
       renderPrintTables();
     });
@@ -1252,17 +1275,6 @@
 
     document.getElementById('btn-toggle-rubric').addEventListener('click', () => {
       document.getElementById('rubric-legend').classList.toggle('hidden');
-    });
-
-    document.getElementById('btn-fill-max').addEventListener('click', () => {
-      if (state.focusMode !== 'sholat') {
-        WUDHU_ITEMS.forEach(i => { state.form.scores[i.id] = 4; });
-      }
-      if (state.focusMode !== 'wudhu') {
-        SCOREABLE_SHOLAT.forEach(i => { state.form.scores[i.id] = 4; });
-      }
-      renderAll();
-      showToast('Aspek aktif diisi skor maksimal (4)');
     });
 
     document.getElementById('btn-reset-form').addEventListener('click', () => {
@@ -1474,20 +1486,6 @@
         state.activeTab = 'form';
         renderAll();
         window.scrollTo({ top: 0, behavior: 'smooth' });
-      } else if (action === 'delete-record') {
-        openConfirmModal(
-          'Hapus Data Siswa?',
-          `Data penilaian atas nama "${rec.nama}" akan dihapus permanen dari daftar rekap.`,
-          () => {
-            state.records = state.records.filter(r => r.id !== id);
-            if (state.editingId === id) {
-              state.editingId = null;
-            }
-            persistRecords();
-            renderAll();
-            showToast(`Data ${rec.nama} telah dihapus`);
-          }
-        );
       }
     });
 
