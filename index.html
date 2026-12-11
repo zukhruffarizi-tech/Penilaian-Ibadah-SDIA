@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Penilaian Praktik Ibadah - SD Islam As-Sunnah Bagek Nyaka</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background: linear-gradient(145deg, #eef4f8 0%, #e4edf5 50%, #edf3f8 100%); color: #0f172a; min-height: 100vh; }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.94);
+      box-shadow: 0 8px 28px rgba(15, 23, 42, 0.05);
+    }
+    .score-btn { transition: all 0.14s ease; }
+    .score-btn:active { transform: scale(0.93); }
+    .score-active-4 { background: #0284c7; color: #fff; border-color: #0284c7; }
+    .score-active-3 { background: #10b981; color: #fff; border-color: #10b981; }
+    .score-active-2 { background: #f59e0b; color: #fff; border-color: #f59e0b; }
+    .score-active-1 { background: #ef4444; color: #fff; border-color: #ef4444; }
+  </style>
+</head>
+<body class="pb-12">
+
+  <div class="max-w-xl mx-auto px-3.5 pt-4">
+    <!-- Header -->
+    <div class="glass-card rounded-3xl p-4 mb-3.5">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <span class="inline-block text-[11px] font-bold tracking-wider uppercase text-sky-700 bg-sky-100/80 px-2.5 py-0.5 rounded-full mb-1">
+            SD Islam As-Sunnah Bagek Nyaka
+          </span>
+          <h1 class="text-lg font-extrabold text-slate-900 leading-tight">Penilaian Praktik Ibadah</h1>
+          <p class="text-xs text-slate-600 mt-0.5">Terhubung ke Daftar PD & Google Sheets Drive</p>
+        </div>
+        <button onclick="toggleConfig()" class="p-2.5 rounded-2xl bg-white/80 border border-slate-200 text-slate-700 hover:bg-white">
+          <i data-lucide="settings" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Panel URL Web App -->
+      <div id="config-panel" class="hidden mt-3 pt-3 border-t border-slate-200/80">
+        <label class="block text-xs font-bold text-slate-800 mb-1">URL Google Apps Script Web App</label>
+        <div class="flex gap-2">
+          <input type="url" id="gas-url" placeholder="https://script.google.com/macros/s/.../exec"
+            class="flex-1 text-xs px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-900 focus:outline-none focus:border-sky-500">
+          <button onclick="saveGasUrl()" class="px-3.5 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-700">
+            Simpan
+          </button>
+        </div>
+        <p id="url-status" class="text-[11px] text-slate-500 mt-1.5"></p>
+      </div>
+
+      <!-- Navigasi 2 Tab -->
+      <div class="grid grid-cols-2 gap-1.5 bg-slate-200/70 p-1 rounded-2xl mt-3.5">
+        <button id="tab-form" onclick="switchTab('form')" class="py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-sm transition">
+          Form Penilaian
+        </button>
+        <button id="tab-rekap" onclick="switchTab('rekap')" class="py-2 rounded-xl text-xs font-bold text-slate-600 transition flex items-center justify-center gap-1.5">
+          <span>Hasil di Drive</span>
+          <span id="badge-count" class="px-1.5 py-0.2 bg-sky-100 text-sky-800 rounded-full text-[10px]">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 1: FORM PENILAIAN -->
+    <div id="view-form">
+      <div class="glass-card rounded-3xl p-4 mb-3.5 space-y-3">
+        <h2 class="text-sm font-extrabold text-slate-900">Identitas Siswa & Penguji</h2>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Rombel *</label>
+            <select id="kelas-select" onchange="onKelasChange()"
+              class="w-full px-2.5 py-2.5 rounded-2xl bg-white/90 border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:border-sky-500">
+              <option value="Kelas 1 A">Kelas 1 A</option>
+              <option value="Kelas 1 B">Kelas 1 B</option>
+              <option value="Kelas 2 A">Kelas 2 A</option>
+              <option value="Kelas 2 B">Kelas 2 B</option>
+              <option value="Kelas 3 A">Kelas 3 A</option>
+              <option value="Kelas 3 B">Kelas 3 B</option>
+              <option value="Kelas 4 A">Kelas 4 A</option>
+              <option value="Kelas 4 B">Kelas 4 B</option>
+              <option value="Kelas 5 A">Kelas 5 A</option>
+              <option value="Kelas 5 B">Kelas 5 B</option>
+              <option value="Kelas 6 A">Kelas 6 A</option>
+              <option value="Kelas 6 B">Kelas 6 B</option>
+            </select>
+          </div>
+          <div class="col-span-2">
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Siswa *</label>
+            <input type="text" id="nama-siswa" list="daftar-nama-rombel" placeholder="Ketik atau pilih nama..."
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-white/90 border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:border-sky-500">
+            <datalist id="daftar-nama-rombel"></datalist>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Nama Penguji</label>
+            <input type="text" id="nama-penguji" placeholder="Ustadz / Ustadzah..."
+              class="w-full px-3 py-2 rounded-2xl bg-white/90 border border-slate-200 text-xs font-medium text-slate-900 focus:outline-none focus:border-sky-500">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tempat & Tanggal</label>
+            <input type="text" id="tempat-tanggal"
+              class="w-full px-3 py-2 rounded-2xl bg-white/90 border border-slate-200 text-xs font-medium text-slate-900 focus:outline-none focus:border-sky-500">
+          </div>
+        </div>
+      </div>
+
+      <!-- Bagian A: Wudhu -->
+      <div class="glass-card rounded-3xl p-4 mb-3.5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">A. Praktik Wudhu</h2>
+            <p class="text-[11px] text-slate-600">Skor Maks: 32 • Nilai = (Skor / 32) × 100</p>
+          </div>
+          <button type="button" onclick="setAllScores('wudhu', 4)" class="px-2.5 py-1.5 rounded-xl bg-sky-100 text-sky-800 text-[11px] font-bold hover:bg-sky-200">
+            Semua 4
+          </button>
+        </div>
+        <div id="wudhu-list" class="space-y-2.5"></div>
+        <div class="mt-3 pt-3 border-t border-slate-200/80 flex items-center justify-between bg-white/60 rounded-2xl px-3.5 py-2.5">
+          <span class="text-xs font-bold text-slate-700">Skor Wudhu: <strong id="skor-wudhu" class="text-slate-900">0</strong> / 32</span>
+          <span class="text-xs font-bold text-sky-700">Nilai: <strong id="nilai-wudhu" class="text-base">0</strong></span>
+        </div>
+      </div>
+
+      <!-- Bagian B: Praktik Sholat -->
+      <div class="glass-card rounded-3xl p-4 mb-3.5">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">B. Praktik Sholat</h2>
+            <p class="text-[11px] text-slate-600">Skor Maks: 44 • Nilai = (Skor / 44) × 100</p>
+          </div>
+          <button type="button" onclick="setAllScores('sholat', 4)" class="px-2.5 py-1.5 rounded-xl bg-sky-100 text-sky-800 text-[11px] font-bold hover:bg-sky-200">
+            Semua 4
+          </button>
+        </div>
+        <div id="sholat-list" class="space-y-2.5"></div>
+        <div class="mt-3 pt-3 border-t border-slate-200/80 flex items-center justify-between bg-white/60 rounded-2xl px-3.5 py-2.5">
+          <span class="text-xs font-bold text-slate-700">Skor Sholat: <strong id="skor-sholat" class="text-slate-900">0</strong> / 44</span>
+          <span class="text-xs font-bold text-sky-700">Nilai: <strong id="nilai-sholat" class="text-base">0</strong></span>
+        </div>
+      </div>
+
+      <!-- Ringkasan & Simpan -->
+      <div class="glass-card rounded-3xl p-4">
+        <div class="flex items-center justify-between mb-3.5">
+          <div>
+            <p class="text-[11px] font-semibold text-slate-600">Rata-rata Nilai Akhir</p>
+            <div class="flex items-baseline gap-2">
+              <span id="nilai-akhir" class="text-2xl font-extrabold text-slate-900">0</span>
+              <span id="predikat-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-200 text-slate-700">-</span>
+            </div>
+          </div>
+          <button type="button" onclick="resetForm()" class="px-3 py-2 rounded-2xl bg-white border border-slate-200 text-xs font-bold text-slate-700">
+            Reset
+          </button>
+        </div>
+
+        <button type="button" id="btn-submit" onclick="submitToDrive()"
+          class="w-full py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition">
+          <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+          <span id="btn-submit-text">Simpan ke Google Drive</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- TAB 2: REKAP HASIL -->
+    <div id="view-rekap" class="hidden space-y-3">
+      <div class="glass-card rounded-3xl p-4">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Rekap Tersimpan di Drive</h2>
+            <p class="text-[11px] text-slate-600">Tersimpan rapi dalam 10 kolom di Google Sheets</p>
+          </div>
+          <button onclick="fetchRekap()" class="p-2 rounded-xl bg-sky-100 text-sky-800 hover:bg-sky-200">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <input type="text" id="search-input" oninput="renderRekap()" placeholder="Cari nama..."
+            class="col-span-2 px-3 py-2 rounded-xl bg-white/90 border border-slate-200 text-xs text-slate-900 focus:outline-none">
+          <select id="filter-kelas" onchange="renderRekap()"
+            class="px-2.5 py-2 rounded-xl bg-white/90 border border-slate-200 text-xs font-semibold text-slate-800 focus:outline-none">
+            <option value="">Semua Rombel</option>
+            <option value="Kelas 1 A">Kelas 1 A</option>
+            <option value="Kelas 1 B">Kelas 1 B</option>
+            <option value="Kelas 2 A">Kelas 2 A</option>
+            <option value="Kelas 2 B">Kelas 2 B</option>
+            <option value="Kelas 3 A">Kelas 3 A</option>
+            <option value="Kelas 3 B">Kelas 3 B</option>
+            <option value="Kelas 4 A">Kelas 4 A</option>
+            <option value="Kelas 4 B">Kelas 4 B</option>
+            <option value="Kelas 5 A">Kelas 5 A</option>
+            <option value="Kelas 5 B">Kelas 5 B</option>
+            <option value="Kelas 6 A">Kelas 6 A</option>
+            <option value="Kelas 6 B">Kelas 6 B</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="rekap-list" class="space-y-2.5"></div>
+    </div>
+
+    <footer class="text-center text-[11px] font-medium text-slate-500 mt-6">
+      © Zukhruf Farizi • SD Islam As-Sunnah Bagek Nyaka
+    </footer>
+  </div>
+
+  <script>
+    const WUDHU_ITEMS = [
+      { key: 'w1', no: '1.', label: 'Berniat dan membaca bismillah' },
+      { key: 'w2', no: '2.', label: 'Membasuh kedua telapak tangan/jari-jari (menyela jari-jari)' },
+      { key: 'w3', no: '3.', label: 'Berkumur-kumur lalu istinsyaq (menghirup air ke hidung)' },
+      { key: 'w4', no: '4.', label: 'Membasuh muka 3x' },
+      { key: 'w5', no: '5.', label: 'Membasuh kedua tangan sampai ke siku (kanan & kiri) 3x' },
+      { key: 'w6', no: '6.', label: 'Mengusap kepala sampai tengkuk dan telinga 1x' },
+      { key: 'w7', no: '7.', label: 'Membasuh kaki (menyela jari-jari) sampai mata kaki 3x' },
+      { key: 'w8', no: '8.', label: 'Membaca doa sesudah berwudhu' }
+    ];
+
+    const SHOLAT_ITEMS = [
+      { key: 's1', no: '1.', label: 'Pertanyaan: apa saja yang dapat membatalkan sholat?' },
+      { key: 's2', no: '2.', label: 'Pertanyaan: mana yang lebih utama sholat berjamaah atau sendirian?' },
+      { key: 's3a', no: '3a.', label: 'Berniat dan takbiratul ihram (gerakan dan bacaan)' },
+      { key: 's3b', no: '3b.', label: 'Doa iftitah (bacaan)' },
+      { key: 's3c', no: '3c.', label: 'Al Fatihah dan surat pendek (bacaan)' },
+      { key: 's3d', no: '3d.', label: 'Ruku\' (gerakan dan bacaan)' },
+      { key: 's3e', no: '3e.', label: 'I\'tidal (gerakan dan bacaan)' },
+      { key: 's3f', no: '3f.', label: 'Sujud (gerakan dan bacaan)' },
+      { key: 's3g', no: '3g.', label: 'Duduk antara dua sujud (gerakan dan bacaan)' },
+      { key: 's3h', no: '3h.', label: 'Tasyahud akhir (gerakan dan bacaan)' },
+      { key: 's3i', no: '3i.', label: 'Salam dan dzikir setelah sholat (gerakan dan bacaan)' }
+    ];
+
+    let state = { wudhu: {}, sholat: {}, daftarPd: [], records: [] };
+
+    function init() {
+      lucide.createIcons();
+      const savedUrl = localStorage.getItem('ibadah_gas_url') || '';
+      document.getElementById('gas-url').value = savedUrl;
+      if (!savedUrl) {
+        document.getElementById('config-panel').classList.remove('hidden');
+        document.getElementById('url-status').textContent = 'Tempel URL Web App Apps Script Anda terlebih dahulu.';
+      } else {
+        document.getElementById('url-status').textContent = 'Terhubung ke Google Drive.';
+      }
+
+      document.getElementById('nama-penguji').value = localStorage.getItem('ibadah_penguji') || '';
+      const today = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' });
+      document.getElementById('tempat-tanggal').value = `Bagek Nyaka, ${today}`;
+
+      renderQuestionList('wudhu', WUDHU_ITEMS, 'wudhu-list');
+      renderQuestionList('sholat', SHOLAT_ITEMS, 'sholat-list');
+      recalculate();
+
+      if (savedUrl) {
+        fetchDaftarPd();
+        fetchRekap();
+      }
+    }
+
+    function toggleConfig() { document.getElementById('config-panel').classList.toggle('hidden'); }
+
+    function saveGasUrl() {
+      const url = document.getElementById('gas-url').value.trim();
+      localStorage.setItem('ibadah_gas_url', url);
+      document.getElementById('url-status').textContent = url ? 'URL tersimpan!' : 'URL kosong.';
+      if (url) {
+        document.getElementById('config-panel').classList.add('hidden');
+        fetchDaftarPd();
+        fetchRekap();
+      }
+    }
+
+    async function fetchDaftarPd() {
+      const gasUrl = localStorage.getItem('ibadah_gas_url');
+      if (!gasUrl) return;
+      try {
+        const res = await fetch(`${gasUrl}?action=siswa`);
+        const json = await res.json();
+        if (json.status === 'success') {
+          state.daftarPd = json.data || [];
+          onKelasChange();
+        }
+      } catch (e) {}
+    }
+
+    function onKelasChange() {
+      const kelas = document.getElementById('kelas-select').value;
+      const datalist = document.getElementById('daftar-nama-rombel');
+      const siswaKelas = state.daftarPd.filter(s => s.kelas.toLowerCase() === kelas.toLowerCase());
+      datalist.innerHTML = siswaKelas.map(s => `<option value="${s.nama}">`).join('');
+    }
+
+    function switchTab(tab) {
+      const isForm = tab === 'form';
+      document.getElementById('view-form').classList.toggle('hidden', !isForm);
+      document.getElementById('view-rekap').classList.toggle('hidden', isForm);
+      document.getElementById('tab-form').className = isForm
+        ? 'py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-sm transition'
+        : 'py-2 rounded-xl text-xs font-bold text-slate-600 transition';
+      document.getElementById('tab-rekap').className = !isForm
+        ? 'py-2 rounded-xl text-xs font-bold bg-white text-slate-900 shadow-sm transition flex items-center justify-center gap-1.5'
+        : 'py-2 rounded-xl text-xs font-bold text-slate-600 transition flex items-center justify-center gap-1.5';
+      if (!isForm) fetchRekap();
+    }
+
+    function renderQuestionList(section, items, containerId) {
+      document.getElementById(containerId).innerHTML = items.map(item => `
+        <div class="bg-white/75 border border-slate-200/80 rounded-2xl p-3">
+          <div class="flex items-start justify-between gap-2.5">
+            <p class="text-xs font-medium text-slate-900 leading-relaxed flex-1">
+              <span class="font-bold text-sky-800 mr-1">${item.no}</span>${item.label}
+            </p>
+            <div class="flex gap-1 shrink-0">
+              ${[4, 3, 2, 1].map(val => `
+                <button type="button" onclick="setScore('${section}', '${item.key}', ${val})"
+                  id="btn-${section}-${item.key}-${val}"
+                  class="score-btn w-8 h-8 rounded-xl text-xs font-extrabold border border-slate-200 bg-white text-slate-700">
+                  ${val}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function setScore(section, key, val) {
+      state[section][key] = val;
+      [4, 3, 2, 1].forEach(v => {
+        const btn = document.getElementById(`btn-${section}-${key}-${v}`);
+        btn.className = 'score-btn w-8 h-8 rounded-xl text-xs font-extrabold border border-slate-200 bg-white text-slate-700';
+        if (v === val) btn.classList.add(`score-active-${val}`);
+      });
+      recalculate();
+    }
+
+    function setAllScores(section, val) {
+      const items = section === 'wudhu' ? WUDHU_ITEMS : SHOLAT_ITEMS;
+      items.forEach(item => setScore(section, item.key, val));
+    }
+
+    function getPredikat(nilai) {
+      if (nilai >= 90) return 'Sangat Baik (A)';
+      if (nilai >= 80) return 'Baik (B)';
+      if (nilai >= 70) return 'Cukup (C)';
+      return 'Perlu Bimbingan (D)';
+    }
+
+    function recalculate() {
+      const skorWudhu = WUDHU_ITEMS.reduce((sum, i) => sum + (Number(state.wudhu[i.key]) || 0), 0);
+      const nilaiWudhu = Number(((skorWudhu / 32) * 100).toFixed(1));
+      const skorSholat = SHOLAT_ITEMS.reduce((sum, i) => sum + (Number(state.sholat[i.key]) || 0), 0);
+      const nilaiSholat = Number(((skorSholat / 44) * 100).toFixed(1));
+      const nilaiAkhir = Number(((nilaiWudhu + nilaiSholat) / 2).toFixed(1));
+      const predikat = nilaiAkhir > 0 ? getPredikat(nilaiAkhir) : '-';
+
+      document.getElementById('skor-wudhu').textContent = skorWudhu;
+      document.getElementById('nilai-wudhu').textContent = nilaiWudhu;
+      document.getElementById('skor-sholat').textContent = skorSholat;
+      document.getElementById('nilai-sholat').textContent = nilaiSholat;
+      document.getElementById('nilai-akhir').textContent = nilaiAkhir;
+      document.getElementById('predikat-badge').textContent = predikat;
+
+      return { skorWudhu, nilaiWudhu, skorSholat, nilaiSholat, nilaiAkhir, predikat };
+    }
+
+    async function submitToDrive() {
+      const gasUrl = localStorage.getItem('ibadah_gas_url');
+      if (!gasUrl) {
+        alert('Tempel URL Web App Apps Script terlebih dahulu di ikon gerigi kanan atas.');
+        document.getElementById('config-panel').classList.remove('hidden');
+        return;
+      }
+
+      const nama = document.getElementById('nama-siswa').value.trim();
+      const kelas = document.getElementById('kelas-select').value;
+      if (!nama) {
+        alert('Nama Siswa wajib diisi.');
+        document.getElementById('nama-siswa').focus();
+        return;
+      }
+
+      const penguji = document.getElementById('nama-penguji').value.trim();
+      localStorage.setItem('ibadah_penguji', penguji);
+
+      const calc = recalculate();
+      const payload = {
+        action: 'save',
+        nama,
+        kelas,
+        penguji,
+        tempatTanggal: document.getElementById('tempat-tanggal').value.trim(),
+        ...calc
+      };
+
+      const btn = document.getElementById('btn-submit');
+      const btnText = document.getElementById('btn-submit-text');
+      btn.disabled = true;
+      btnText.textContent = 'Menyimpan ke Drive...';
+
+      try {
+        await fetch(gasUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain' },
+          body: JSON.stringify(payload)
+        });
+        alert(`Nilai "${nama}" (${kelas}) berhasil disimpan ke Google Drive!`);
+        resetForm();
+        fetchRekap();
+      } catch (e) {
+        alert('Gagal menyimpan. Periksa koneksi internet Anda.');
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = 'Simpan ke Google Drive';
+      }
+    }
+
+    function resetForm() {
+      state.wudhu = {};
+      state.sholat = {};
+      document.getElementById('nama-siswa').value = '';
+      document.querySelectorAll('.score-btn').forEach(btn => {
+        btn.className = 'score-btn w-8 h-8 rounded-xl text-xs font-extrabold border border-slate-200 bg-white text-slate-700';
+      });
+      recalculate();
+    }
+
+    async function fetchRekap() {
+      const gasUrl = localStorage.getItem('ibadah_gas_url');
+      if (!gasUrl) return;
+      const listEl = document.getElementById('rekap-list');
+      listEl.innerHTML = `<div class="glass-card rounded-3xl p-6 text-center text-xs text-slate-600">Memuat data dari Google Drive...</div>`;
+
+      try {
+        const res = await fetch(`${gasUrl}?action=rekap`);
+        const json = await res.json();
+        if (json.status === 'success') {
+          state.records = json.data || [];
+          document.getElementById('badge-count').textContent = state.records.length;
+          renderRekap();
+        }
+      } catch (e) {
+        listEl.innerHTML = `<div class="glass-card rounded-3xl p-6 text-center text-xs text-rose-600">Gagal memuat data dari Drive.</div>`;
+      }
+    }
+
+    function renderRekap() {
+      const query = document.getElementById('search-input').value.toLowerCase();
+      const filterKelas = document.getElementById('filter-kelas').value;
+      const listEl = document.getElementById('rekap-list');
+
+      const filtered = state.records.filter(r => {
+        const matchNama = (r.nama || '').toLowerCase().includes(query);
+        const matchKelas = !filterKelas || r.kelas === filterKelas;
+        return matchNama && matchKelas;
+      });
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="glass-card rounded-3xl p-6 text-center text-xs text-slate-600">Belum ada data penilaian.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(r => `
+        <div class="glass-card rounded-3xl p-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-bold text-sky-700 bg-sky-100/80 px-2 py-0.5 rounded-full">${r.kelas}</span>
+              <h3 class="text-sm font-extrabold text-slate-900 mt-1">${r.nama}</h3>
+              <p class="text-[11px] text-slate-500">${r.pengujiTanggal || '-'}</p>
+            </div>
+            <div class="text-right">
+              <span class="text-lg font-extrabold text-slate-900">${r.nilaiAkhir}</span>
+              <p class="text-[10px] font-bold text-emerald-700">${r.predikat}</p>
+            </div>
+          </div>
+          <div class="flex items-center justify-between mt-2.5 pt-2.5 border-t border-slate-200/70 text-[11px] text-slate-700">
+            <span>Wudhu: <strong>${r.nilaiWudhu}</strong> (${r.skorWudhu}/32)</span>
+            <span>Sholat: <strong>${r.nilaiSholat}</strong> (${r.skorSholat}/44)</span>
+            <button onclick="deleteRecord('${r.nama}', '${r.kelas}')" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-700 font-bold">
+              Hapus
+            </button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function deleteRecord(nama, kelas) {
+      if (!confirm(`Hapus nilai "${nama}" (${kelas}) dari Drive?`)) return;
+      const gasUrl = localStorage.getItem('ibadah_gas_url');
+      await fetch(gasUrl, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain' },
+        body: JSON.stringify({ action: 'delete', nama, kelas })
+      });
+      setTimeout(fetchRekap, 900);
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
